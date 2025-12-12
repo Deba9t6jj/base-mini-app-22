@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Base Profile | Real On-Chain Identity</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/web3@latest/dist/web3.min.js"></script>
+    <style>
+        /* All the CSS styles from earlier */
+        :root { --base-blue: #0052FF; --base-light-blue: #2DE2FF; --base-purple: #B026FF; --base-gradient: linear-gradient(135deg, #0052FF 0%, #2DE2FF 50%, #B026FF 100%); --dark-bg: #000814; --card-bg: rgba(255, 255, 255, 0.05); --neon-glow: 0 0 20px rgba(0, 82, 255, 0.5); }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: var(--dark-bg); color: white; min-height: 100vh; padding: 20px; }
+        .base-header { display: flex; align-items: center; justify-content: space-between; padding: 15px 0; margin-bottom: 20px; border-bottom: 1px solid rgba(0, 82, 255, 0.2); }
+        .base-logo { display: flex; align-items: center; gap: 12px; font-family: 'Orbitron', sans-serif; font-size: 1.8rem; font-weight: 700; background: var(--base-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .base-logo-icon { width: 40px; height: 40px; background: var(--base-gradient); border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+        .loading-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--dark-bg); display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 1000; }
+        .loading-spinner { width: 60px; height: 60px; border: 3px solid rgba(0, 82, 255, 0.3); border-top-color: var(--base-blue); border-radius: 50%; animation: spin 1s linear infinite; margin-bottom: 20px; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .connection-card { background: var(--card-bg); backdrop-filter: blur(10px); border: 1px solid rgba(0, 82, 255, 0.2); border-radius: 20px; padding: 30px; margin-bottom: 30px; text-align: center; box-shadow: var(--neon-glow); }
+        .connect-button { width: 100%; padding: 18px; background: var(--base-gradient); border: none; border-radius: 15px; color: white; font-family: 'Orbitron', sans-serif; font-size: 1.2rem; font-weight: 600; cursor: pointer; transition: all 0.3s; margin-top: 20px; }
+        .connect-button:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(0, 82, 255, 0.4); }
+        .identity-card { background: var(--card-bg); backdrop-filter: blur(10px); border: 2px solid rgba(0, 82, 255, 0.3); border-radius: 25px; padding: 30px; margin: 30px 0; display: none; }
+        .profile-header { display: flex; align-items: center; gap: 20px; margin-bottom: 25px; padding-bottom: 25px; border-bottom: 1px solid rgba(0, 82, 255, 0.2); }
+        .profile-avatar { width: 100px; height: 100px; border-radius: 50%; border: 3px solid var(--base-blue); overflow: hidden; position: relative; }
+        .profile-name { font-family: 'Orbitron', sans-serif; font-size: 1.8rem; margin-bottom: 5px; }
+        .profile-address { color: var(--base-light-blue); font-family: 'Courier New', monospace; font-size: 0.9rem; margin-bottom: 10px; }
+        .profile-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin: 25px 0; }
+        .stat-card { background: rgba(0, 82, 255, 0.1); border: 1px solid rgba(0, 82, 255, 0.2); border-radius: 12px; padding: 15px; text-align: center; }
+        .stat-value { font-family: 'Orbitron', sans-serif; font-size: 1.5rem; color: var(--base-light-blue); }
+        .share-buttons { display: flex; gap: 15px; justify-content: center; margin-top: 30px; }
+        .share-button { padding: 12px 25px; border: none; border-radius: 10px; background: rgba(0, 82, 255, 0.2); color: white; font-family: 'Orbitron', sans-serif; cursor: pointer; }
+        .footer { text-align: center; margin-top: 50px; padding-top: 20px; border-top: 1px solid rgba(0, 82, 255, 0.2); color: rgba(255, 255, 255, 0.5); }
+        @media (max-width: 768px) { .profile-header { flex-direction: column; text-align: center; } .profile-stats { grid-template-columns: repeat(2, 1fr); } }
+    </style>
+</head>
+<body>
+    <div class="loading-screen" id="loadingScreen">
+        <div class="loading-spinner"></div>
+        <p id="loadingText">Loading...</p>
+    </div>
+
+    <div class="container">
+        <header class="base-header">
+            <div class="base-logo">
+                <div class="base-logo-icon"><i class="fas fa-id-card"></i></div>
+                <span>Base Profile</span>
+            </div>
+            <div class="base-network-badge" id="networkBadge">
+                <i class="fas fa-bolt"></i>
+                <span>Base Network</span>
+            </div>
+        </header>
+
+        <div class="connection-card" id="connectionCard">
+            <div style="width: 80px; height: 80px; background: var(--base-gradient); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px; font-size: 2rem;">
+                <i class="fas fa-wallet"></i>
+            </div>
+            <h2>Connect Base Account</h2>
+            <p>Connect your Base wallet to view your on-chain profile!</p>
+            <button class="connect-button" onclick="BaseProfile.connectWallet()">
+                <i class="fas fa-plug"></i> Connect Wallet
+            </button>
+            <div style="margin-top: 20px;">
+                <button class="connect-button" onclick="BaseProfile.testMode()" style="background: linear-gradient(135deg, #666, #999);">
+                    <i class="fas fa-eye"></i> Try Demo
+                </button>
+            </div>
+        </div>
+
+        <div class="identity-card" id="identityCard">
+            <div class="card-header">
+                <h2>BASE PROFILE</h2>
+                <div class="card-badge" id="cardBadge">VERIFIED</div>
+            </div>
+
+            <div class="profile-header">
+                <div class="profile-avatar">
+                    <img src="" id="avatarImage" style="width:100%;height:100%;">
+                </div>
+                <div class="profile-info">
+                    <h1 class="profile-name" id="profileName">User</h1>
+                    <div class="profile-address" id="profileAddress">0x0000...0000</div>
+                    <div class="profile-bio" id="profileBio">Base user</div>
+                </div>
+            </div>
+
+            <div class="profile-stats">
+                <div class="stat-card">
+                    <div class="stat-value" id="statBalance">0 ETH</div>
+                    <div class="stat-label">Balance</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="statTxCount">0</div>
+                    <div class="stat-label">Transactions</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="statNfts">0</div>
+                    <div class="stat-label">NFTs</div>
+                </div>
+            </div>
+
+            <div class="share-buttons">
+                <button class="share-button" onclick="BaseProfile.shareTwitter()">
+                    <i class="fab fa-twitter"></i> Share
+                </button>
+                <button class="share-button" onclick="BaseProfile.refresh()">
+                    <i class="fas fa-redo"></i> Refresh
+                </button>
+                <button class="share-button" onclick="BaseProfile.disconnect()" style="background:rgba(255,68,68,0.2);">
+                    <i class="fas fa-sign-out-alt"></i> Disconnect
+                </button>
+            </div>
+        </div>
+
+        <footer class="footer">
+            <p>Base Profile • Powered by Base Network</p>
+        </footer>
+    </div>
+
+    <script>
+        const BaseProfile = {
+            userAddress: null,
+            web3: null,
+            
+            async connectWallet() {
+                document.getElementById('loadingScreen').style.display = 'flex';
+                
+                try {
+                    if (!window.ethereum) {
+                        alert('Please install MetaMask or use Base app!');
+                        return;
+                    }
+                    
+                    const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+                    this.userAddress = accounts[0];
+                    this.web3 = new Web3(window.ethereum);
+                    
+                    // Show profile
+                    document.getElementById('connectionCard').style.display = 'none';
+                    document.getElementById('identityCard').style.display = 'block';
+                    document.getElementById('networkBadge').innerHTML = '<i class="fas fa-check-circle" style="color:#00ff00;"></i><span>Connected</span>';
+                    
+                    // Load data
+                    await this.loadProfileData();
+                    
+                    alert('Connected successfully!');
+                    
+                } catch (error) {
+                    console.error(error);
+                    alert('Connection failed: ' + error.message);
+                } finally {
+                    document.getElementById('loadingScreen').style.display = 'none';
+                }
+            },
+            
+            async loadProfileData() {
+                if (!this.userAddress || !this.web3) return;
+                
+                try {
+                    // Get balance
+                    const balance = await this.web3.eth.getBalance(this.userAddress);
+                    const balanceEth = this.web3.utils.fromWei(balance, 'ether');
+                    
+                    // Update UI
+                    document.getElementById('profileName').textContent = this.formatAddress(this.userAddress);
+                    document.getElementById('profileAddress').textContent = this.userAddress;
+                    document.getElementById('statBalance').textContent = parseFloat(balanceEth).toFixed(4) + ' ETH';
+                    
+                    // Generate avatar
+                    const colors = ['#0052FF', '#2DE2FF', '#B026FF'];
+                    const hash = this.userAddress.slice(2,10);
+                    const colorIndex = parseInt(hash, 16) % colors.length;
+                    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="${colors[colorIndex]}"/><text x="50" y="55" font-size="40" text-anchor="middle" fill="white">${this.userAddress.slice(2,4).toUpperCase()}</text></svg>`;
+                    document.getElementById('avatarImage').src = 'data:image/svg+xml,' + encodeURIComponent(svg);
+                    
+                } catch (error) {
+                    console.error('Error loading data:', error);
+                }
+            },
+            
+            formatAddress(addr) {
+                return addr.slice(0,6) + '...' + addr.slice(-4);
+            },
+            
+            testMode() {
+                this.userAddress = '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045';
+                document.getElementById('connectionCard').style.display = 'none';
+                document.getElementById('identityCard').style.display = 'block';
+                document.getElementById('networkBadge').innerHTML = '<i class="fas fa-eye" style="color:#FFD700;"></i><span>Demo Mode</span>';
+                document.getElementById('profileName').textContent = 'vitalik.eth';
+                document.getElementById('profileAddress').textContent = this.userAddress;
+                document.getElementById('statBalance').textContent = '12.3456 ETH';
+                document.getElementById('statTxCount').textContent = '1,234';
+                document.getElementById('statNfts').textContent = '42';
+                document.getElementById('avatarImage').src = 'https://i.imgur.com/6FXqBZP.png';
+                document.getElementById('cardBadge').textContent = 'ELITE';
+                document.getElementById('cardBadge').style.background = 'linear-gradient(135deg, #FFD700, #FFA500)';
+            },
+            
+            shareTwitter() {
+                const text = `My Base Profile: ${this.userAddress ? this.formatAddress(this.userAddress) : 'Check it out!'}`;
+                window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`, '_blank');
+            },
+            
+            refresh() {
+                if (this.userAddress) {
+                    this.loadProfileData();
+                    alert('Refreshed!');
+                }
+            },
+            
+            disconnect() {
+                this.userAddress = null;
+                this.web3 = null;
+                document.getElementById('connectionCard').style.display = 'block';
+                document.getElementById('identityCard').style.display = 'none';
+                document.getElementById('networkBadge').innerHTML = '<i class="fas fa-bolt"></i><span>Base Network</span>';
+                alert('Disconnected');
+            }
+        };
+
+        // Auto-connect if returning
+        window.addEventListener('load', () => {
+            if (window.ethereum && window.ethereum.selectedAddress) {
+                BaseProfile.userAddress = window.ethereum.selectedAddress;
+                BaseProfile.web3 = new Web3(window.ethereum);
+                document.getElementById('connectionCard').style.display = 'none';
+                document.getElementById('identityCard').style.display = 'block';
+                BaseProfile.loadProfileData();
+            }
+        });
+    </script>
+</body>
+</html>
